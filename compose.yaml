@@ -1,0 +1,21 @@
+# AdventureImport – Dawarich-Zeitraum als Track nach AdventureLog
+# Einrichtung: README.md. Start: docker compose up -d --build
+
+name: adventureimport
+
+services:
+  adventureimport:
+    build: ./app
+    image: adventureimport:local
+    container_name: adventureimport
+    env_file: .env
+    ports:
+      - "8000:8000"          # links der Port auf deinem Rechner/Server
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    restart: unless-stopped

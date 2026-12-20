@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#1f6f5c">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Track-Import">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="icon" href="/static/icon.svg" type="image/svg+xml">
+  <title>Track-Import · Dawarich → AdventureLog</title>
+  <link rel="stylesheet" href="/static/vendor/leaflet.css">
+  <link rel="stylesheet" href="/static/app.css">
+</head>
+<body>
+<header>
+  <h1>Track-Import <span>Dawarich → AdventureLog</span></h1>
+  <button class="link" id="logout" type="button">Abmelden</button>
+</header>
+
+<main>
+  <!-- 1. Zeitraum -->
+  <section class="card" id="card-range">
+    <h2><span class="step">1</span>Zeitraum</h2>
+    <label for="account">Dawarich-Konto</label>
+    <select id="account"></select>
+    <label for="tz">Zeitzone</label>
+    <select id="tz"></select>
+    <p class="muted" id="tz-hint" style="margin:4px 0 0"></p>
+
+    <div class="row stack" style="margin-top:12px">
+      <div><label for="start">Start</label><input type="datetime-local" id="start" step="60"></div>
+      <div><label for="end">Ende</label><input type="datetime-local" id="end" step="60"></div>
+    </div>
+    <div class="chips" id="quick">
+      <button type="button" data-q="today">Heute</button>
+      <button type="button" data-q="yesterday">Gestern</button>
+      <button type="button" data-q="24h">Letzte 24 h</button>
+      <button type="button" data-q="7d">Letzte 7 Tage</button>
+    </div>
+
+    <details>
+      <summary>Filter</summary>
+      <div class="row">
+        <div><label for="max_accuracy">Genauigkeit max. (m)</label><input type="number" id="max_accuracy" value="100" min="0" inputmode="numeric"></div>
+        <div><label for="min_distance">Mindestabstand (m)</label><input type="number" id="min_distance" value="10" min="0" inputmode="numeric"></div>
+      </div>
+      <label for="gap_minutes">Track trennen bei Lücken ab (min)</label>
+      <input type="number" id="gap_minutes" value="30" min="0" inputmode="numeric">
+      <p class="muted">0 schaltet den jeweiligen Filter aus. Der Mindestabstand entfernt das GPS-Zittern im Stand.</p>
+    </details>
+
+    <button class="primary" id="btn-preview" type="button">Vorschau laden</button>
+    <div id="msg-preview"></div>
+  </section>
+
+  <!-- 2. Vorschau -->
+  <section class="card" id="card-preview">
+    <h2><span class="step">2</span>Vorschau</h2>
+    <div id="map"></div>
+    <div id="preview-empty" class="empty">Zeitraum wählen und „Vorschau laden“.</div>
+    <div id="preview-info" class="hidden">
+      <div class="stats">
+        <div class="stat"><b id="s-dist">–</b><span>Distanz</span></div>
+        <div class="stat"><b id="s-dur">–</b><span>Dauer</span></div>
+        <div class="stat"><b id="s-move">–</b><span>in Bewegung</span></div>
+        <div class="stat"><b id="s-pts">–</b><span>Punkte</span></div>
+      </div>
+      <div class="ends">
+        <div><span class="dot" style="background:#2e9b5f"></span><span id="s-start"></span></div>
+        <div><span class="dot" style="background:#d1495b"></span><span id="s-end"></span></div>
+        <div class="muted" id="s-dropped"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 3. Hochladen -->
+  <section class="card hidden" id="card-upload">
+    <h2><span class="step">3</span>Nach AdventureLog
+      <button type="button" class="small" id="btn-reload" title="Standorte und Sammlungen neu aus AdventureLog laden">↻ Standorte und Sammlungen neu laden</button>
+    </h2>
+    <div id="msg-reload"></div>
+    <div class="seg" role="group" aria-label="Typ">
+      <button type="button" data-mode="activity" aria-pressed="true">Aktivität</button>
+      <button type="button" data-mode="transport" aria-pressed="false">Transport</button>
+    </div>
+
+    <div id="f-activity">
+      <label for="act-loc-filter">Standort</label>
+      <div class="picker">
+        <input type="search" id="act-loc-filter" placeholder="Suchen …" autocomplete="off">
+        <select id="act-loc"></select>
+      </div>
+      <label for="sport">Sportart</label>
+      <select id="sport"></select>
+    </div>
+
+    <div id="f-transport" class="hidden">
+      <label for="ttype">Verkehrsmittel</label>
+      <select id="ttype"></select>
+
+      <label for="from-filter">Von</label>
+      <div class="picker">
+        <input type="search" id="from-filter" placeholder="Standort suchen …" autocomplete="off">
+        <select id="from"></select>
+        <input type="text" id="from-name" placeholder="Name des Startorts" maxlength="200" style="margin-top:6px">
+      </div>
+
+      <label for="to-filter">Nach</label>
+      <div class="picker">
+        <input type="search" id="to-filter" placeholder="Standort suchen …" autocomplete="off">
+        <select id="to"></select>
+        <input type="text" id="to-name" placeholder="Name des Zielorts" maxlength="200" style="margin-top:6px">
+      </div>
+
+      <label for="collection">Sammlung</label>
+      <select id="collection"></select>
+    </div>
+
+    <label for="name">Name</label>
+    <input type="text" id="name" maxlength="200">
+    <label for="desc">Beschreibung (optional)</label>
+    <textarea id="desc" maxlength="5000"></textarea>
+
+    <button class="primary" id="btn-upload" type="button">Hochladen</button>
+    <div id="msg-upload"></div>
+  </section>
+</main>
+
+<script src="/static/vendor/leaflet.js"></script>
+<script src="/static/app.js"></script>
+</body>
+</html>
